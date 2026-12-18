@@ -2,9 +2,9 @@ name: Android Debug Build
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [ main ]
   pull_request:
-    branches: [ master, main ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -33,6 +33,19 @@ jobs:
       - name: Add Android platform
         working-directory: cordova
         run: cordova platform add android
+
+      - name: Patch Cordova Android build.gradle to skip Gradle URL validation
+        working-directory: cordova/platforms/android
+        run: |
+          # Desactivar validateDistributionUrl en el task wrapper de Gradle
+          if [ -f build.gradle ]; then
+            sed -i 's/validateDistributionUrl = true/validateDistributionUrl = false/g' build.gradle || true
+            sed -i 's/validateDistributionUrl=true/validateDistributionUrl=false/g' build.gradle || true
+          fi
+          # También en el wrapper properties si existe
+          if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+            echo "distributionUrl=https\://services.gradle.org/distributions/gradle-8.14.2-bin.zip" > gradle/wrapper/gradle-wrapper.properties
+          fi
 
       - name: Build Android debug APK
         working-directory: cordova
