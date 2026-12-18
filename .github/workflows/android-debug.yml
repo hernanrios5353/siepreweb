@@ -100,18 +100,24 @@ jobs:
         working-directory: cordova
         run: cordova platform add android
 
-      - name: Force cleartext in AndroidManifest
-        working-directory: cordova
+      - name: Force cleartext via Network Security Config
+        working-directory: cordova/platforms/android
         run: |
-          MANIFEST="platforms/android/app/src/main/AndroidManifest.xml"
-          if [ -f "$MANIFEST" ]; then
-            sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$MANIFEST"
-            echo ">>> Manifest application line:"
-            grep -n "<application" "$MANIFEST" || true
-          else
-            echo "Manifest not found at $MANIFEST"
-            exit 1
-          fi
+          mkdir -p app/src/main/res/xml
+          cat > app/src/main/res/xml/network_security_config.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <network-security-config>
+              <base-config cleartextTrafficPermitted="true" />
+          </network-security-config>
+          EOF
+
+          MANIFEST="app/src/main/AndroidManifest.xml"
+          # Quitar duplicados previos de usesCleartextTraffic
+          sed -i 's/ android:usesCleartextTraffic="true"//g' "$MANIFEST"
+          # Insertar networkSecurityConfig en <application
+          sed -i 's/<application /<application android:networkSecurityConfig="@xml\/network_security_config" /' "$MANIFEST"
+          echo ">>> Manifest application line:"
+          grep -n "<application" "$MANIFEST" || true
 
       - name: Patch Cordova Android build.gradle to skip Gradle URL validation
         working-directory: cordova/platforms/android
