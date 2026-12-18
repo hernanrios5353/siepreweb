@@ -1,9 +1,13 @@
-import { createRouter, createWebHistory } from 'vue-router';
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import AppLayout from '@/components/layout/AppLayout.vue';
 
+const isCordova = typeof window !== 'undefined' && 'cordova' in window;
+
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: isCordova
+    ? createWebHashHistory()
+    : createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', redirect: '/dashboard' },
     {

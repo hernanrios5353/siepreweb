@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useSlots } from 'vue';
+import { computed } from 'vue';
 
 let counter = 0;
 
@@ -38,7 +38,6 @@ const describedBy = computed(() => {
   return ids.length ? ids.join(' ') : undefined;
 });
 
-const slots = useSlots();
 
 function onInput(event: Event): void {
   const target = event.target as HTMLInputElement;
