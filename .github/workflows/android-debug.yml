@@ -57,7 +57,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Setup JDK 17 (Cordova Android 14 requirement)
+      - name: Setup JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
@@ -75,7 +75,10 @@ jobs:
           cd cordova
           cat > config.xml << 'EOF'
           <?xml version='1.0' encoding='utf-8'?>
-          <widget id="com.sieprep.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+          <widget id="com.sieprep.app" version="1.0.0" 
+                  xmlns="http://www.w3.org/ns/widgets" 
+                  xmlns:android="http://schemas.android.com/apk/res/android"
+                  xmlns:cdv="http://cordova.apache.org/ns/1.0">
               <name>SiePrep</name>
               <description>SiePrep Gestión — Frontend Vue 3 + TypeScript</description>
               <content src="index.html" />
