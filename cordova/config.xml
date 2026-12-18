@@ -4,8 +4,9 @@
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:cdv="http://cordova.apache.org/ns/1.0">
     <name>SiePrep</name>
-    <description>SiePrep Gestión — Frontend Vue 3 + TypeScript (laboratorio técnico)</description>
+    <description>SiePrep GestiÃ³n â€” Frontend Vue 3 + TypeScript (laboratorio tÃ©cnico)</description>
     <content src="index.html" />
+    <access origin="*" />
     <allow-intent href="http://*/*" />
     <allow-intent href="https://*/*" />
     <platform name="android">

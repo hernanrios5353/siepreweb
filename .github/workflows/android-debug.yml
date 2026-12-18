@@ -88,8 +88,9 @@ jobs:
                   xmlns:android="http://schemas.android.com/apk/res/android"
                   xmlns:cdv="http://cordova.apache.org/ns/1.0">
               <name>SiePrep</name>
-              <description>SiePrep GestiÃ³n â€” Frontend Vue 3 + TypeScript</description>
+              <description>SiePrep GestiÃƒÂ³n Ã¢â‚¬â€ Frontend Vue 3 + TypeScript</description>
               <content src="index.html" />
+              <access origin="*" />
               <allow-intent href="http://*/*" />
               <allow-intent href="https://*/*" />
           </widget>
