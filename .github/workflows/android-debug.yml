@@ -8,9 +8,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-android-debug:
+  build-web:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,8 +26,48 @@ jobs:
       - name: Build web (Vite) -> cordova/www
         run: npm run build
 
+      - name: Upload cordova/www artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cordova-www
+          path: cordova/www
+          if-no-files-found: error
+
+  build-android:
+    needs: build-web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download cordova/www artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: cordova-www
+          path: cordova/www
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Install Cordova CLI
         run: npm install -g cordova@13
+
+      - name: Create Cordova project structure
+        run: |
+          mkdir -p cordova
+          cd cordova
+          # Crear config.xml mínimo si no existe (no hay checkout)
+          cat > config.xml << 'EOF'
+          <?xml version='1.0' encoding='utf-8'?>
+          <widget id="com.sieprep.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+              <name>SiePrep</name>
+              <description>SiePrep Gestión — Frontend Vue 3 + TypeScript</description>
+              <content src="index.html" />
+              <allow-intent href="http://*/*" />
+              <allow-intent href="https://*/*" />
+          </widget>
+          EOF
+          # Asegurar que www existe con el contenido descargado
+          ls -la www
 
       - name: Add Android platform
         working-directory: cordova
@@ -37,12 +76,10 @@ jobs:
       - name: Patch Cordova Android build.gradle to skip Gradle URL validation
         working-directory: cordova/platforms/android
         run: |
-          # Desactivar validateDistributionUrl en el task wrapper de Gradle
           if [ -f build.gradle ]; then
             sed -i 's/validateDistributionUrl = true/validateDistributionUrl = false/g' build.gradle || true
             sed -i 's/validateDistributionUrl=true/validateDistributionUrl=false/g' build.gradle || true
           fi
-          # También en el wrapper properties si existe
           if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
             echo "distributionUrl=https\://services.gradle.org/distributions/gradle-8.14.2-bin.zip" > gradle/wrapper/gradle-wrapper.properties
           fi
