@@ -5,7 +5,7 @@
     "type":  "module",
     "scripts":  {
                     "dev":  "vite",
-                    "build":  "vue-tsc -b \u0026\u0026 vite build",
+                    "build":  "vue-tsc --noEmit \u0026\u0026 vite build",
                     "preview":  "vite preview",
                     "test":  "vitest run",
                     "test:watch":  "vitest",
