@@ -2,13 +2,16 @@
 import { RouterView } from 'vue-router';
 import AppHeader from './AppHeader.vue';
 import AppSidebar from './AppSidebar.vue';
+import { useSidebar } from '@/composables/useSidebar';
+
+const { collapsed, toggle } = useSidebar();
 </script>
 
 <template>
   <div class="app-shell">
     <AppHeader />
     <div class="app-body">
-      <AppSidebar />
+      <AppSidebar :collapsed="collapsed" @toggle="toggle" />
       <main class="app-content">
         <div class="app-content__inner">
           <RouterView />

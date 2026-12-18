@@ -13,6 +13,8 @@ import UiAlert from '@/components/ui/UiAlert.vue';
 import UiSpinner from '@/components/ui/UiSpinner.vue';
 import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
+import UiModal from '@/components/ui/UiModal.vue';
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue';
 
 const store = useOrdersStore();
 
@@ -71,7 +73,7 @@ function onPageChange(next: number): void {
   page.value = next;
 }
 
-// ---- Formulario crear ----
+// ---- Formulario crear en modal ----
 interface FormState {
   customerName: string;
   total: number;
@@ -153,7 +155,7 @@ async function onSubmit(): Promise<void> {
   }
 }
 
-// ---- Cambiar estado ----
+// ---- Cambiar estado inline ----
 const statusUpdating = ref<string | null>(null);
 
 async function onChangeStatus(order: Order, event: Event): Promise<void> {
@@ -177,18 +179,39 @@ async function onChangeStatus(order: Order, event: Event): Promise<void> {
   }
 }
 
-// ---- Eliminar ----
-async function onDelete(order: Order): Promise<void> {
-  const confirmed = window.confirm(`¿Eliminar el pedido ${order.code}?`);
-  if (!confirmed) return;
+// ---- Eliminar con confirmación ----
+const confirmOpen = ref(false);
+const orderToDelete = ref<Order | null>(null);
+const deleting = ref(false);
+
+function askDelete(order: Order): void {
+  orderToDelete.value = order;
+  confirmOpen.value = true;
+}
+
+function cancelDelete(): void {
+  confirmOpen.value = false;
+  orderToDelete.value = null;
+}
+
+async function confirmDelete(): Promise<void> {
+  const target = orderToDelete.value;
+  if (!target) return;
+
+  deleting.value = true;
+  store.error = null;
   try {
-    await store.remove(order.code);
+    await store.remove(target.code);
+    confirmOpen.value = false;
+    orderToDelete.value = null;
   } catch (error) {
     if (error instanceof HttpError) {
       store.error = error.message;
     } else {
       store.error = 'No se pudo eliminar el pedido.';
     }
+  } finally {
+    deleting.value = false;
   }
 }
 </script>
@@ -225,41 +248,6 @@ async function onDelete(order: Order): Promise<void> {
       {{ store.error }}
       <UiButton variant="ghost" size="sm" @click="store.fetchAll()">Reintentar</UiButton>
     </UiAlert>
-
-    <!-- Formulario crear -->
-    <UiCard v-if="showForm" title="Nuevo pedido" class="form-card">
-      <form class="form-grid" novalidate @submit.prevent="onSubmit">
-        <UiInput
-          v-model="form.customerName"
-          label="Cliente"
-          id="o-customer"
-          :error="fieldErrors.customerName"
-          :disabled="saving"
-        />
-        <UiInput
-          v-model="form.total"
-          label="Total (S/)"
-          id="o-total"
-          type="number"
-          :min="0"
-          step="0.01"
-          :error="fieldErrors.total"
-          :disabled="saving"
-        />
-
-        <div class="form-grid__full">
-          <UiAlert v-if="formError" variant="error">{{ formError }}</UiAlert>
-          <div class="form-actions">
-            <UiButton type="submit" :loading="saving" :disabled="saving">
-              Guardar
-            </UiButton>
-            <UiButton variant="secondary" :disabled="saving" @click="closeForm">
-              Cancelar
-            </UiButton>
-          </div>
-        </div>
-      </form>
-    </UiCard>
 
     <!-- Tabla -->
     <UiCard>
@@ -318,7 +306,7 @@ async function onDelete(order: Order): Promise<void> {
                 >
                   <option v-for="s in STATUSES" :key="s" :value="s">{{ s }}</option>
                 </select>
-                <UiButton variant="ghost" size="sm" @click="onDelete(o)">Eliminar</UiButton>
+                <UiButton variant="ghost" size="sm" @click="askDelete(o)">Eliminar</UiButton>
               </td>
             </tr>
           </tbody>
@@ -329,6 +317,54 @@ async function onDelete(order: Order): Promise<void> {
         <UiPagination :page="page" :total-pages="totalPages" @change="onPageChange" />
       </template>
     </UiCard>
+
+    <!-- Modal crear pedido -->
+    <UiModal v-model:open="showForm" title="Nuevo pedido" @close="closeForm">
+      <form id="order-form" class="form-grid" novalidate @submit.prevent="onSubmit">
+        <UiInput
+          v-model="form.customerName"
+          label="Cliente"
+          id="o-customer"
+          :error="fieldErrors.customerName"
+          :disabled="saving"
+        />
+        <UiInput
+          v-model="form.total"
+          label="Total (S/)"
+          id="o-total"
+          type="number"
+          :min="0"
+          step="0.01"
+          :error="fieldErrors.total"
+          :disabled="saving"
+        />
+
+        <div class="form-grid__full">
+          <UiAlert v-if="formError" variant="error">{{ formError }}</UiAlert>
+        </div>
+      </form>
+
+      <template #footer>
+        <UiButton variant="secondary" :disabled="saving" @click="closeForm">
+          Cancelar
+        </UiButton>
+        <UiButton type="submit" form="order-form" :loading="saving" :disabled="saving">
+          Guardar
+        </UiButton>
+      </template>
+    </UiModal>
+
+    <!-- Confirmación eliminar -->
+    <UiConfirmDialog
+      v-model:open="confirmOpen"
+      title="Eliminar pedido"
+      :message="orderToDelete ? `¿Eliminar el pedido ${orderToDelete.code}? Esta acción no se puede deshacer.` : ''"
+      confirm-label="Eliminar"
+      variant="danger"
+      :loading="deleting"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </section>
 </template>
 
@@ -371,14 +407,6 @@ async function onDelete(order: Order): Promise<void> {
 
 .form-grid__full {
   grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.form-actions {
-  display: flex;
-  gap: var(--space-2);
 }
 
 .center {

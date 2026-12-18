@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import UiBadge from '@/components/ui/UiBadge.vue';
 import UiButton from '@/components/ui/UiButton.vue';
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -22,7 +23,18 @@ const roleVariant = computed(() =>
   auth.user?.role === 'ADMIN' ? 'warning' : 'info',
 );
 
-function onLogout(): void {
+const confirmLogout = ref(false);
+
+function askLogout(): void {
+  confirmLogout.value = true;
+}
+
+function cancelLogout(): void {
+  confirmLogout.value = false;
+}
+
+function confirmLogoutAction(): void {
+  confirmLogout.value = false;
   auth.logout();
   router.push({ name: 'login' });
 }
@@ -41,8 +53,19 @@ function onLogout(): void {
         <span class="user-name">{{ auth.user?.name ?? 'Usuario' }}</span>
         <UiBadge v-if="auth.user" :variant="roleVariant">{{ auth.user.role }}</UiBadge>
       </span>
-      <UiButton variant="secondary" size="sm" @click="onLogout">Cerrar sesión</UiButton>
+      <UiButton variant="secondary" size="sm" @click="askLogout">Cerrar sesión</UiButton>
     </div>
+
+    <UiConfirmDialog
+      v-model:open="confirmLogout"
+      title="Cerrar sesión"
+      message="¿Seguro que deseas cerrar sesión? Tendrás que volver a ingresar tus credenciales."
+      confirm-label="Cerrar sesión"
+      cancel-label="Cancelar"
+      variant="primary"
+      @confirm="confirmLogoutAction"
+      @cancel="cancelLogout"
+    />
   </header>
 </template>
 

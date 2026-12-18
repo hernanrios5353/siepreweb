@@ -13,6 +13,8 @@ import UiAlert from '@/components/ui/UiAlert.vue';
 import UiSpinner from '@/components/ui/UiSpinner.vue';
 import UiEmptyState from '@/components/ui/UiEmptyState.vue';
 import UiPagination from '@/components/ui/UiPagination.vue';
+import UiModal from '@/components/ui/UiModal.vue';
+import UiConfirmDialog from '@/components/ui/UiConfirmDialog.vue';
 
 const store = useProductsStore();
 
@@ -65,7 +67,7 @@ function onPageChange(next: number): void {
   page.value = next;
 }
 
-// ---- Formulario ----
+// ---- Formulario en modal ----
 interface FormState {
   name: string;
   category: string;
@@ -185,17 +187,39 @@ async function onSubmit(): Promise<void> {
   }
 }
 
-async function onDelete(product: Product): Promise<void> {
-  const confirmed = window.confirm(`¿Eliminar el producto "${product.name}"?`);
-  if (!confirmed) return;
+// ---- Eliminar con confirmación ----
+const confirmOpen = ref(false);
+const productToDelete = ref<Product | null>(null);
+const deleting = ref(false);
+
+function askDelete(product: Product): void {
+  productToDelete.value = product;
+  confirmOpen.value = true;
+}
+
+function cancelDelete(): void {
+  confirmOpen.value = false;
+  productToDelete.value = null;
+}
+
+async function confirmDelete(): Promise<void> {
+  const target = productToDelete.value;
+  if (!target) return;
+
+  deleting.value = true;
+  store.error = null;
   try {
-    await store.remove(product.id);
+    await store.remove(target.id);
+    confirmOpen.value = false;
+    productToDelete.value = null;
   } catch (error) {
     if (error instanceof HttpError) {
       store.error = error.message;
     } else {
       store.error = 'No se pudo eliminar el producto.';
     }
+  } finally {
+    deleting.value = false;
   }
 }
 
@@ -238,62 +262,6 @@ function stockVariant(stock: number): 'success' | 'warning' | 'danger' {
       {{ store.error }}
       <UiButton variant="ghost" size="sm" @click="store.fetchAll()">Reintentar</UiButton>
     </UiAlert>
-
-    <!-- Formulario -->
-    <UiCard
-      v-if="showForm"
-      :title="editingId ? 'Editar producto' : 'Nuevo producto'"
-      class="form-card"
-    >
-      <form class="form-grid" novalidate @submit.prevent="onSubmit">
-        <UiInput
-          v-model="form.name"
-          label="Nombre"
-          id="p-name"
-          :error="fieldErrors.name"
-          :disabled="saving"
-        />
-        <UiInput
-          v-model="form.category"
-          label="Categoría"
-          id="p-category"
-          :error="fieldErrors.category"
-          :disabled="saving"
-        />
-        <UiInput
-          v-model="form.stock"
-          label="Stock"
-          id="p-stock"
-          type="number"
-          :min="0"
-          step="1"
-          :error="fieldErrors.stock"
-          :disabled="saving"
-        />
-        <UiInput
-          v-model="form.price"
-          label="Precio (S/)"
-          id="p-price"
-          type="number"
-          :min="0"
-          step="0.01"
-          :error="fieldErrors.price"
-          :disabled="saving"
-        />
-
-        <div class="form-grid__full">
-          <UiAlert v-if="formError" variant="error">{{ formError }}</UiAlert>
-          <div class="form-actions">
-            <UiButton type="submit" :loading="saving" :disabled="saving">
-              Guardar
-            </UiButton>
-            <UiButton variant="secondary" :disabled="saving" @click="closeForm">
-              Cancelar
-            </UiButton>
-          </div>
-        </div>
-      </form>
-    </UiCard>
 
     <!-- Tabla -->
     <UiCard>
@@ -342,7 +310,7 @@ function stockVariant(stock: number): 'success' | 'warning' | 'danger' {
               <td class="num">{{ formatCurrency(p.price) }}</td>
               <td class="actions-col">
                 <UiButton variant="ghost" size="sm" @click="openEdit(p)">Editar</UiButton>
-                <UiButton variant="ghost" size="sm" @click="onDelete(p)">Eliminar</UiButton>
+                <UiButton variant="ghost" size="sm" @click="askDelete(p)">Eliminar</UiButton>
               </td>
             </tr>
           </tbody>
@@ -353,6 +321,75 @@ function stockVariant(stock: number): 'success' | 'warning' | 'danger' {
         <UiPagination :page="page" :total-pages="totalPages" @change="onPageChange" />
       </template>
     </UiCard>
+
+    <!-- Modal formulario crear/editar -->
+    <UiModal
+      v-model:open="showForm"
+      :title="editingId ? 'Editar producto' : 'Nuevo producto'"
+      @close="closeForm"
+    >
+      <form id="product-form" class="form-grid" novalidate @submit.prevent="onSubmit">
+        <UiInput
+          v-model="form.name"
+          label="Nombre"
+          id="p-name"
+          :error="fieldErrors.name"
+          :disabled="saving"
+        />
+        <UiInput
+          v-model="form.category"
+          label="Categoría"
+          id="p-category"
+          :error="fieldErrors.category"
+          :disabled="saving"
+        />
+        <UiInput
+          v-model="form.stock"
+          label="Stock"
+          id="p-stock"
+          type="number"
+          :min="0"
+          step="1"
+          :error="fieldErrors.stock"
+          :disabled="saving"
+        />
+        <UiInput
+          v-model="form.price"
+          label="Precio (S/)"
+          id="p-price"
+          type="number"
+          :min="0"
+          step="0.01"
+          :error="fieldErrors.price"
+          :disabled="saving"
+        />
+
+        <div class="form-grid__full">
+          <UiAlert v-if="formError" variant="error">{{ formError }}</UiAlert>
+        </div>
+      </form>
+
+      <template #footer>
+        <UiButton variant="secondary" :disabled="saving" @click="closeForm">
+          Cancelar
+        </UiButton>
+        <UiButton type="submit" form="product-form" :loading="saving" :disabled="saving">
+          Guardar
+        </UiButton>
+      </template>
+    </UiModal>
+
+    <!-- Confirmación de eliminación -->
+    <UiConfirmDialog
+      v-model:open="confirmOpen"
+      title="Eliminar producto"
+      :message="productToDelete ? `¿Eliminar el producto &quot;${productToDelete.name}&quot;? Esta acción no se puede deshacer.` : ''"
+      confirm-label="Eliminar"
+      variant="danger"
+      :loading="deleting"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </section>
 </template>
 
@@ -395,14 +432,6 @@ function stockVariant(stock: number): 'success' | 'warning' | 'danger' {
 
 .form-grid__full {
   grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.form-actions {
-  display: flex;
-  gap: var(--space-2);
 }
 
 .center {
