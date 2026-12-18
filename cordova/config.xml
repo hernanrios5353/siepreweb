@@ -2,12 +2,17 @@
 <widget id="com.sieprep.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
     <name>SiePrep</name>
     <description>
-        A sample Apache Cordova application that responds to the deviceready event.
+        SiePrep Gestión — Frontend Vue 3 + TypeScript (laboratorio técnico)
     </description>
-    <author email="dev@cordova.apache.org" href="https://cordova.apache.org">
-        Apache Cordova Team
+    <author email="dev@example.com" href="https://example.com">
+        SiePrep
     </author>
     <content src="index.html" />
     <allow-intent href="http://*/*" />
     <allow-intent href="https://*/*" />
+    <platform name="android">
+        <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
+            <application android:usesCleartextTraffic="true" />
+        </edit-config>
+    </platform>
 </widget>

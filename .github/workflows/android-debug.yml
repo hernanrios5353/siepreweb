@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'VITE_API_URL para el build (opcional, ej. http://192.168.18.206:3000)'
+        required: false
+        default: ''
 
 jobs:
   build-web:
@@ -19,6 +24,10 @@ jobs:
         with:
           node-version: 22
           cache: 'npm'
+
+      - name: Override VITE_API_URL if provided
+        if: ${{ github.event.inputs.api_url != '' }}
+        run: echo "VITE_API_URL=${{ github.event.inputs.api_url }}" > .env
 
       - name: Install dependencies (root)
         run: npm ci
@@ -72,6 +81,11 @@ jobs:
               <content src="index.html" />
               <allow-intent href="http://*/*" />
               <allow-intent href="https://*/*" />
+              <platform name="android">
+                  <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
+                      <application android:usesCleartextTraffic="true" />
+                  </edit-config>
+              </platform>
           </widget>
           EOF
           ls -la www
