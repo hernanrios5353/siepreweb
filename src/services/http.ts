@@ -80,8 +80,23 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
-    throw new HttpError(0, 'No se pudo conectar con el servidor', null);
+  } catch (error) {
+    const detail = error instanceof Error
+      ? `${error.name}: ${error.message}`
+      : String(error);
+
+    console.error('[HTTP NETWORK ERROR]', {
+      url: `${API_URL}${path}`,
+      isCordova,
+      online: navigator.onLine,
+      error,
+    });
+
+    throw new HttpError(
+      0,
+      'No se pudo conectar con el servidor',
+      detail,
+    );
   }
 
   // Lee la respuesta como texto para evitar errores si viene vacÃƒÆ’Ã‚Â­a (ej. 204 No Content) o en texto plano
