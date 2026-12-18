@@ -79,12 +79,12 @@ async function onSubmit(): Promise<void> {
         </div>
       </div>
 
-      <p class="build-tag" data-build="v2">Build v2 â€” Cloudflare Tunnel</p>
+      <p class="build-tag" data-build="v2">Build v2 — Cloudflare Tunnel</p>
 
       <form class="login-form" novalidate @submit.prevent="onSubmit">
         <UiInput
           v-model="form.email"
-          label="Correo electrÃƒÂ³nico"
+          label="Correo electrónico"
           type="email"
           id="email"
           autocomplete="email"
@@ -95,7 +95,7 @@ async function onSubmit(): Promise<void> {
 
         <UiInput
           v-model="form.password"
-          label="ContraseÃƒÂ±a"
+          label="Contraseña"
           type="text"
           id="password"
           autocomplete="current-password"
@@ -113,7 +113,7 @@ async function onSubmit(): Promise<void> {
         </UiButton>
       </form>
 
-      <p class="login-foot">Laboratorio tÃƒÂ©cnico Ã¢â‚¬â€ Vue 3 + TypeScript + JWT</p>
+      <p class="login-foot">Laboratorio técnico Ã¢â‚¬â€ Vue 3 + TypeScript + JWT</p>
     </section>
   </main>
 </template>
