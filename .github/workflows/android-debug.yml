@@ -37,8 +37,8 @@ jobs:
 
       - name: Show effective VITE_API_URL
         run: |
-          echo ">>> Effective VITE_API_URL (from .env or default):"
-          grep VITE_API_URL .env || echo "(no .env -> fallback to default localhost in code)"
+          echo ">>> Effective VITE_API_URL:"
+          grep VITE_API_URL .env || echo "(no .env)"
 
       - name: Build web (Vite) -> cordova/www
         run: npm run build
@@ -92,11 +92,6 @@ jobs:
               <content src="index.html" />
               <allow-intent href="http://*/*" />
               <allow-intent href="https://*/*" />
-              <platform name="android">
-                  <edit-config file="app/src/main/AndroidManifest.xml" mode="merge" target="/manifest/application">
-                      <application android:usesCleartextTraffic="true" />
-                  </edit-config>
-              </platform>
           </widget>
           EOF
           ls -la www
