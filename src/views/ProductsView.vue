@@ -4,6 +4,15 @@ import { useProductsStore } from '@/stores/products.store';
 import { HttpError } from '@/services/http';
 import { formatCurrency } from '@/utils/formatters';
 import type { CreateProductDto, Product } from '@/types/product';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiInput from '@/components/ui/UiInput.vue';
+import UiSelect from '@/components/ui/UiSelect.vue';
+import UiCard from '@/components/ui/UiCard.vue';
+import UiBadge from '@/components/ui/UiBadge.vue';
+import UiAlert from '@/components/ui/UiAlert.vue';
+import UiSpinner from '@/components/ui/UiSpinner.vue';
+import UiEmptyState from '@/components/ui/UiEmptyState.vue';
+import UiPagination from '@/components/ui/UiPagination.vue';
 
 const store = useProductsStore();
 
@@ -15,9 +24,12 @@ onMounted(() => {
 const search = ref('');
 const categoryFilter = ref('');
 
-const categories = computed(() => {
+const categoryOptions = computed(() => {
   const set = new Set(store.items.map((p) => p.category));
-  return Array.from(set).sort();
+  return [
+    { value: '', label: 'Todas las categorías' },
+    ...Array.from(set).sort().map((c) => ({ value: c, label: c })),
+  ];
 });
 
 const filtered = computed(() => {
@@ -33,17 +45,24 @@ const filtered = computed(() => {
   });
 });
 
+function clearFilters(): void {
+  search.value = '';
+  categoryFilter.value = '';
+}
+
 // ---- Paginación ----
 const page = ref(1);
 const pageSize = 10;
-const totalPages = computed(() => Math.max(1, Math.ceil(filtered.value.length / pageSize)));
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(filtered.value.length / pageSize)),
+);
 const paged = computed(() => {
   const start = (page.value - 1) * pageSize;
   return filtered.value.slice(start, start + pageSize);
 });
 
-function goToPage(next: number): void {
-  page.value = Math.min(Math.max(1, next), totalPages.value);
+function onPageChange(next: number): void {
+  page.value = next;
 }
 
 // ---- Formulario ----
@@ -167,9 +186,7 @@ async function onSubmit(): Promise<void> {
 }
 
 async function onDelete(product: Product): Promise<void> {
-  const confirmed = window.confirm(
-    `¿Eliminar el producto "${product.name}"?`,
-  );
+  const confirmed = window.confirm(`¿Eliminar el producto "${product.name}"?`);
   if (!confirmed) return;
   try {
     await store.remove(product.id);
@@ -181,193 +198,219 @@ async function onDelete(product: Product): Promise<void> {
     }
   }
 }
+
+function stockVariant(stock: number): 'success' | 'warning' | 'danger' {
+  if (stock === 0) return 'danger';
+  if (stock <= 10) return 'warning';
+  return 'success';
+}
 </script>
 
 <template>
-  <section>
-    <header class="head">
-      <h1>Productos</h1>
-      <button class="primary" type="button" @click="openCreate">
-        Nuevo producto
-      </button>
+  <section class="page">
+    <header class="page__head">
+      <div>
+        <h1 class="page__title">Productos</h1>
+        <p class="page__subtitle">Catálogo de útiles y materiales</p>
+      </div>
+      <UiButton @click="openCreate">Nuevo producto</UiButton>
     </header>
 
-    <div class="filters">
-      <input
-        v-model="search"
-        type="search"
-        placeholder="Buscar por nombre o categoría"
-        aria-label="Buscar productos"
-      />
-      <select v-model="categoryFilter" aria-label="Filtrar por categoría">
-        <option value="">Todas las categorías</option>
-        <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
-      </select>
+    <div class="toolbar">
+      <div class="toolbar__search">
+        <UiInput
+          v-model="search"
+          type="search"
+          placeholder="Buscar por nombre o categoría"
+          aria-label="Buscar productos"
+        />
+      </div>
+      <div class="toolbar__select">
+        <UiSelect
+          v-model="categoryFilter"
+          :options="categoryOptions"
+          aria-label="Filtrar por categoría"
+        />
+      </div>
     </div>
 
-    <p v-if="store.error" class="error" role="alert" aria-live="polite">
+    <UiAlert v-if="store.error" variant="error">
       {{ store.error }}
-      <button type="button" class="link" @click="store.fetchAll()">Reintentar</button>
-    </p>
+      <UiButton variant="ghost" size="sm" @click="store.fetchAll()">Reintentar</UiButton>
+    </UiAlert>
 
-    <!-- Formulario inline -->
-    <form v-if="showForm" class="form-card" novalidate @submit.prevent="onSubmit">
-      <h2>{{ editingId ? 'Editar producto' : 'Nuevo producto' }}</h2>
+    <!-- Formulario -->
+    <UiCard
+      v-if="showForm"
+      :title="editingId ? 'Editar producto' : 'Nuevo producto'"
+      class="form-card"
+    >
+      <form class="form-grid" novalidate @submit.prevent="onSubmit">
+        <UiInput
+          v-model="form.name"
+          label="Nombre"
+          id="p-name"
+          :error="fieldErrors.name"
+          :disabled="saving"
+        />
+        <UiInput
+          v-model="form.category"
+          label="Categoría"
+          id="p-category"
+          :error="fieldErrors.category"
+          :disabled="saving"
+        />
+        <UiInput
+          v-model="form.stock"
+          label="Stock"
+          id="p-stock"
+          type="number"
+          :min="0"
+          step="1"
+          :error="fieldErrors.stock"
+          :disabled="saving"
+        />
+        <UiInput
+          v-model="form.price"
+          label="Precio (S/)"
+          id="p-price"
+          type="number"
+          :min="0"
+          step="0.01"
+          :error="fieldErrors.price"
+          :disabled="saving"
+        />
 
-      <div class="grid">
-        <div class="field">
-          <label for="p-name">Nombre</label>
-          <input id="p-name" v-model="form.name" type="text" :disabled="saving" />
-          <small v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</small>
+        <div class="form-grid__full">
+          <UiAlert v-if="formError" variant="error">{{ formError }}</UiAlert>
+          <div class="form-actions">
+            <UiButton type="submit" :loading="saving" :disabled="saving">
+              Guardar
+            </UiButton>
+            <UiButton variant="secondary" :disabled="saving" @click="closeForm">
+              Cancelar
+            </UiButton>
+          </div>
         </div>
-        <div class="field">
-          <label for="p-category">Categoría</label>
-          <input id="p-category" v-model="form.category" type="text" :disabled="saving" />
-          <small v-if="fieldErrors.category" class="field-error">{{ fieldErrors.category }}</small>
-        </div>
-        <div class="field">
-          <label for="p-stock">Stock</label>
-          <input id="p-stock" v-model.number="form.stock" type="number" min="0" step="1" :disabled="saving" />
-          <small v-if="fieldErrors.stock" class="field-error">{{ fieldErrors.stock }}</small>
-        </div>
-        <div class="field">
-          <label for="p-price">Precio (S/)</label>
-          <input id="p-price" v-model.number="form.price" type="number" min="0" step="0.01" :disabled="saving" />
-          <small v-if="fieldErrors.price" class="field-error">{{ fieldErrors.price }}</small>
-        </div>
-      </div>
-
-      <p v-if="formError" class="error" role="alert" aria-live="polite">{{ formError }}</p>
-
-      <div class="form-actions">
-        <button type="submit" class="primary" :disabled="saving">
-          {{ saving ? 'Guardando...' : 'Guardar' }}
-        </button>
-        <button type="button" class="secondary" :disabled="saving" @click="closeForm">
-          Cancelar
-        </button>
-      </div>
-    </form>
+      </form>
+    </UiCard>
 
     <!-- Tabla -->
-    <div class="table-wrap">
-      <p v-if="store.loading" class="muted">Cargando productos...</p>
-      <p v-else-if="filtered.length === 0" class="muted">No hay productos.</p>
-      <table v-else class="table">
-        <thead>
-          <tr>
-            <th>Nombre</th>
-            <th>Categoría</th>
-            <th class="num">Stock</th>
-            <th class="num">Precio</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="p in paged" :key="p.id">
-            <td>{{ p.name }}</td>
-            <td>{{ p.category }}</td>
-            <td class="num">{{ p.stock }}</td>
-            <td class="num">{{ formatCurrency(p.price) }}</td>
-            <td class="actions">
-              <button type="button" class="link" @click="openEdit(p)">Editar</button>
-              <button type="button" class="link danger" @click="onDelete(p)">Eliminar</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <UiCard>
+      <div v-if="store.loading" class="center">
+        <UiSpinner /> <span class="muted">Cargando productos...</span>
+      </div>
 
-    <!-- Paginación -->
-    <nav v-if="filtered.length > pageSize" class="pager" aria-label="Paginación">
-      <button type="button" :disabled="page === 1" @click="goToPage(page - 1)">Anterior</button>
-      <span>Página {{ page }} de {{ totalPages }}</span>
-      <button type="button" :disabled="page === totalPages" @click="goToPage(page + 1)">Siguiente</button>
-    </nav>
+      <UiEmptyState
+        v-else-if="store.items.length === 0"
+        title="Aún no hay productos"
+        description="Crea el primer producto del catálogo."
+      >
+        <template #action>
+          <UiButton @click="openCreate">Nuevo producto</UiButton>
+        </template>
+      </UiEmptyState>
+
+      <UiEmptyState
+        v-else-if="filtered.length === 0"
+        title="Sin coincidencias"
+        description="Ningún producto coincide con el filtro actual."
+      >
+        <template #action>
+          <UiButton variant="secondary" @click="clearFilters">Limpiar filtros</UiButton>
+        </template>
+      </UiEmptyState>
+
+      <div v-else class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Categoría</th>
+              <th class="num">Stock</th>
+              <th class="num">Precio</th>
+              <th class="actions-col">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="p in paged" :key="p.id">
+              <td class="strong">{{ p.name }}</td>
+              <td>{{ p.category }}</td>
+              <td class="num">
+                <UiBadge :variant="stockVariant(p.stock)">{{ p.stock }}</UiBadge>
+              </td>
+              <td class="num">{{ formatCurrency(p.price) }}</td>
+              <td class="actions-col">
+                <UiButton variant="ghost" size="sm" @click="openEdit(p)">Editar</UiButton>
+                <UiButton variant="ghost" size="sm" @click="onDelete(p)">Eliminar</UiButton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <template v-if="filtered.length > pageSize" #footer>
+        <UiPagination :page="page" :total-pages="totalPages" @change="onPageChange" />
+      </template>
+    </UiCard>
   </section>
 </template>
 
 <style scoped>
-.head {
+.page {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.filters {
+.page__head {
   display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
   flex-wrap: wrap;
 }
 
-.filters input,
-.filters select {
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
+.page__title {
+  font-size: var(--text-2xl);
 }
 
-.error {
-  margin: 0 0 1rem;
-  padding: 0.6rem 0.75rem;
-  background: #fef2f2;
-  color: var(--color-danger);
-  border: 1px solid #fecaca;
-  border-radius: var(--radius);
+.page__subtitle {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin-top: 0.2rem;
 }
 
-.form-card {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 1rem;
-  margin-bottom: 1rem;
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: var(--space-3);
 }
 
-.form-card h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1rem;
-}
-
-.grid {
+.form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
-.field {
+.form-grid__full {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-}
-
-.field label {
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.field input {
-  padding: 0.5rem 0.65rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.field-error {
-  color: var(--color-danger);
-  font-size: 0.78rem;
+  gap: var(--space-3);
 }
 
 .form-actions {
   display: flex;
-  gap: 0.5rem;
-  margin-top: 0.9rem;
+  gap: var(--space-2);
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: var(--space-6);
+  justify-content: center;
 }
 
 .table-wrap {
@@ -377,22 +420,28 @@ async function onDelete(product: Product): Promise<void> {
 .table {
   width: 100%;
   border-collapse: collapse;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  font-size: var(--text-sm);
 }
 
 .table th,
 .table td {
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.75rem;
   border-bottom: 1px solid var(--color-border);
   text-align: left;
-  font-size: 0.9rem;
+  white-space: nowrap;
 }
 
-.table th {
+.table thead th {
   background: #f8fafc;
   font-weight: 600;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.table tbody tr:hover {
+  background: #f8fafc;
 }
 
 .num {
@@ -400,73 +449,20 @@ async function onDelete(product: Product): Promise<void> {
   font-variant-numeric: tabular-nums;
 }
 
-.actions {
+.strong {
+  font-weight: 600;
+}
+
+.actions-col {
   display: flex;
-  gap: 0.5rem;
-}
-
-.primary {
-  padding: 0.55rem 0.9rem;
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  cursor: pointer;
-}
-
-.primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.primary:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-}
-
-.secondary {
-  padding: 0.55rem 0.9rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.link {
-  background: none;
-  border: none;
-  color: var(--color-primary);
-  cursor: pointer;
-  padding: 0;
-  font-size: 0.88rem;
-}
-
-.link.danger {
-  color: var(--color-danger);
-}
-
-.muted {
-  color: var(--color-muted);
-}
-
-.pager {
-  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
   align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-top: 1rem;
-  font-size: 0.88rem;
 }
 
-.pager button {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  cursor: pointer;
-}
-
-.pager button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+@media (max-width: 720px) {
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

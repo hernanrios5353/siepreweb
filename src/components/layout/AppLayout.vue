@@ -10,7 +10,9 @@ import AppSidebar from './AppSidebar.vue';
     <div class="app-body">
       <AppSidebar />
       <main class="app-content">
-        <RouterView />
+        <div class="app-content__inner">
+          <RouterView />
+        </div>
       </main>
     </div>
   </div>
@@ -20,7 +22,8 @@ import AppSidebar from './AppSidebar.vue';
 .app-shell {
   display: flex;
   flex-direction: column;
-  height: 100%;
+  min-height: 100%;
+  background: var(--color-bg);
 }
 
 .app-body {
@@ -31,8 +34,13 @@ import AppSidebar from './AppSidebar.vue';
 
 .app-content {
   flex: 1;
-  padding: 1.5rem;
+  padding: var(--space-6);
   overflow: auto;
+}
+
+.app-content__inner {
+  max-width: 1100px;
+  margin-inline: auto;
 }
 
 @media (max-width: 720px) {
@@ -40,15 +48,8 @@ import AppSidebar from './AppSidebar.vue';
     flex-direction: column;
   }
 
-  .app-sidebar {
-    width: 100%;
-    border-right: none;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .nav {
-    flex-direction: row;
-    flex-wrap: wrap;
+  .app-content {
+    padding: var(--space-4);
   }
 }
 </style>

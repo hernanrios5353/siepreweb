@@ -3,6 +3,9 @@ import { reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth.store';
 import { HttpError } from '@/services/http';
+import UiInput from '@/components/ui/UiInput.vue';
+import UiButton from '@/components/ui/UiButton.vue';
+import UiAlert from '@/components/ui/UiAlert.vue';
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -64,51 +67,47 @@ async function onSubmit(): Promise<void> {
 <template>
   <main class="login-page">
     <section class="login-card" aria-labelledby="login-title">
-      <h1 id="login-title" class="login-title">Iniciar sesión</h1>
-      <p class="login-subtitle">Accede a SiePrep Gestión</p>
+      <div class="login-brand">
+        <span class="login-brand__mark" aria-hidden="true">S</span>
+        <div>
+          <h1 id="login-title" class="login-title">SiePrep Gestión</h1>
+          <p class="login-subtitle">Accede con tu cuenta institucional</p>
+        </div>
+      </div>
 
       <form class="login-form" novalidate @submit.prevent="onSubmit">
-        <div class="field">
-          <label for="email">Correo electrónico</label>
-          <input
-            id="email"
-            v-model="form.email"
-            type="email"
-            name="email"
-            autocomplete="email"
-            placeholder="usuario@correo.com"
-            :disabled="auth.loading"
-            required
-          />
-        </div>
+        <UiInput
+          v-model="form.email"
+          label="Correo electrónico"
+          type="email"
+          id="email"
+          autocomplete="email"
+          placeholder="usuario@correo.com"
+          :disabled="auth.loading"
+          required
+        />
 
-        <div class="field">
-          <label for="password">Contraseña</label>
-          <input
-            id="password"
-            v-model="form.password"
-            type="password"
-            name="password"
-            autocomplete="current-password"
-            placeholder="••••••••"
-            :disabled="auth.loading"
-            required
-          />
-        </div>
+        <UiInput
+          v-model="form.password"
+          label="Contraseña"
+          type="password"
+          id="password"
+          autocomplete="current-password"
+          placeholder="••••••••"
+          :disabled="auth.loading"
+          required
+        />
 
-        <p
-          v-if="localError || serverError"
-          class="form-error"
-          role="alert"
-          aria-live="polite"
-        >
+        <UiAlert v-if="localError || serverError" variant="error">
           {{ localError || serverError }}
-        </p>
+        </UiAlert>
 
-        <button type="submit" class="submit-btn" :disabled="auth.loading">
+        <UiButton type="submit" :loading="auth.loading" :disabled="auth.loading">
           {{ auth.loading ? 'Ingresando...' : 'Ingresar' }}
-        </button>
+        </UiButton>
       </form>
+
+      <p class="login-foot">Laboratorio técnico — Vue 3 + TypeScript + JWT</p>
     </section>
   </main>
 </template>
@@ -118,100 +117,62 @@ async function onSubmit(): Promise<void> {
   min-height: 100%;
   display: grid;
   place-items: center;
-  padding: 1.5rem;
+  padding: var(--space-5);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(37, 99, 235, 0.12), transparent 60%),
+    radial-gradient(900px 500px at 110% 110%, rgba(2, 132, 199, 0.10), transparent 60%),
+    var(--color-bg);
 }
 
 .login-card {
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  padding: 2rem;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-8);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: var(--space-6);
+}
+
+.login-brand__mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 1.3rem;
+  font-weight: 800;
+  box-shadow: var(--shadow-md);
 }
 
 .login-title {
-  margin: 0 0 0.25rem;
-  font-size: 1.5rem;
+  font-size: var(--text-xl);
 }
 
 .login-subtitle {
-  margin: 0 0 1.5rem;
   color: var(--color-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.field label {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.field input {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  color: var(--color-text);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.field input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
-}
-
-.field input:disabled {
-  background: #f3f4f6;
-  cursor: not-allowed;
-}
-
-.form-error {
-  margin: 0;
-  padding: 0.6rem 0.75rem;
-  border-radius: var(--radius);
-  background: #fef2f2;
-  color: var(--color-danger);
-  font-size: 0.85rem;
-  border: 1px solid #fecaca;
-}
-
-.submit-btn {
-  margin-top: 0.5rem;
-  padding: 0.7rem 1rem;
-  border: none;
-  border-radius: var(--radius);
-  background: var(--color-primary);
-  color: #fff;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.submit-btn:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-
-.submit-btn:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.35);
-  outline-offset: 2px;
-}
-
-.submit-btn:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
+.login-foot {
+  margin-top: var(--space-5);
+  text-align: center;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
 }
 </style>
