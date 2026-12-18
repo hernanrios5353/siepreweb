@@ -48,6 +48,15 @@ jobs:
         with:
           node-version: 22
 
+      - name: Setup JDK 17 (Cordova Android 14 requirement)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Verify Java version
+        run: java -version
+
       - name: Install Cordova CLI
         run: npm install -g cordova@13
 
@@ -55,7 +64,6 @@ jobs:
         run: |
           mkdir -p cordova
           cd cordova
-          # Crear config.xml mínimo si no existe (no hay checkout)
           cat > config.xml << 'EOF'
           <?xml version='1.0' encoding='utf-8'?>
           <widget id="com.sieprep.app" version="1.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
@@ -66,7 +74,6 @@ jobs:
               <allow-intent href="https://*/*" />
           </widget>
           EOF
-          # Asegurar que www existe con el contenido descargado
           ls -la www
 
       - name: Add Android platform
