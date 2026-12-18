@@ -27,10 +27,18 @@ jobs:
 
       - name: Override VITE_API_URL if provided
         if: ${{ github.event.inputs.api_url != '' }}
-        run: echo "VITE_API_URL=${{ github.event.inputs.api_url }}" > .env
+        run: |
+          echo "VITE_API_URL=${{ github.event.inputs.api_url }}" > .env
+          echo ">>> .env content:"
+          cat .env
 
       - name: Install dependencies (root)
         run: npm ci
+
+      - name: Show effective VITE_API_URL
+        run: |
+          echo ">>> Effective VITE_API_URL (from .env or default):"
+          grep VITE_API_URL .env || echo "(no .env -> fallback to default localhost in code)"
 
       - name: Build web (Vite) -> cordova/www
         run: npm run build
@@ -96,6 +104,19 @@ jobs:
       - name: Add Android platform
         working-directory: cordova
         run: cordova platform add android
+
+      - name: Force cleartext in AndroidManifest
+        working-directory: cordova
+        run: |
+          MANIFEST="platforms/android/app/src/main/AndroidManifest.xml"
+          if [ -f "$MANIFEST" ]; then
+            sed -i 's/<application /<application android:usesCleartextTraffic="true" /' "$MANIFEST"
+            echo ">>> Manifest application line:"
+            grep -n "<application" "$MANIFEST" || true
+          else
+            echo "Manifest not found at $MANIFEST"
+            exit 1
+          fi
 
       - name: Patch Cordova Android build.gradle to skip Gradle URL validation
         working-directory: cordova/platforms/android
