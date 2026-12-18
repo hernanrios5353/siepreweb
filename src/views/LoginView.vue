@@ -28,12 +28,12 @@ function validate(): boolean {
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(form.email.trim())) {
-    localError.value = 'Ingresa un correo válido.';
+    localError.value = 'Ingresa un correo vÃ¡lido.';
     return false;
   }
 
   if (form.password.length < 8) {
-    localError.value = 'La contraseña debe tener al menos 8 caracteres.';
+    localError.value = 'La contraseÃ±a debe tener al menos 8 caracteres.';
     return false;
   }
 
@@ -58,7 +58,7 @@ async function onSubmit(): Promise<void> {
           ? 'No se pudo conectar con el servidor.'
           : error.message;
     } else {
-      serverError.value = 'Ocurrió un error inesperado.';
+      serverError.value = 'OcurriÃ³ un error inesperado.';
     }
   }
 }
@@ -70,15 +70,17 @@ async function onSubmit(): Promise<void> {
       <div class="login-brand">
         <span class="login-brand__mark" aria-hidden="true">S</span>
         <div>
-          <h1 id="login-title" class="login-title">SiePrep Gestión</h1>
+          <h1 id="login-title" class="login-title">SiePrep GestiÃ³n</h1>
           <p class="login-subtitle">Accede con tu cuenta institucional</p>
         </div>
       </div>
 
+      <p class="build-tag" data-build="v2">Build v2 — Cloudflare Tunnel</p>
+
       <form class="login-form" novalidate @submit.prevent="onSubmit">
         <UiInput
           v-model="form.email"
-          label="Correo electrónico"
+          label="Correo electrÃ³nico"
           type="email"
           id="email"
           autocomplete="email"
@@ -89,11 +91,11 @@ async function onSubmit(): Promise<void> {
 
         <UiInput
           v-model="form.password"
-          label="Contraseña"
-          type="password"
+          label="ContraseÃ±a"
+          type="text"
           id="password"
           autocomplete="current-password"
-          placeholder="••••••••"
+          placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
           :disabled="auth.loading"
           required
         />
@@ -107,7 +109,7 @@ async function onSubmit(): Promise<void> {
         </UiButton>
       </form>
 
-      <p class="login-foot">Laboratorio técnico — Vue 3 + TypeScript + JWT</p>
+      <p class="login-foot">Laboratorio tÃ©cnico â€” Vue 3 + TypeScript + JWT</p>
     </section>
   </main>
 </template>
@@ -175,4 +177,14 @@ async function onSubmit(): Promise<void> {
   color: var(--color-muted);
   font-size: var(--text-xs);
 }
+  .build-tag {
+    display: inline-block;
+    margin: 0 0 var(--space-3);
+    padding: 0.15rem 0.5rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: #1d4ed8;
+    background: #e0e7ff;
+    border-radius: 999px;
+  }
 </style>
