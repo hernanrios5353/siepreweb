@@ -28,12 +28,12 @@ function validate(): boolean {
 
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(form.email.trim())) {
-    localError.value = 'Ingresa un correo vÃƒÂ¡lido.';
+    localError.value = 'Ingresa un correo válido.';
     return false;
   }
 
   if (form.password.length < 8) {
-    localError.value = 'La contraseÃƒÂ±a debe tener al menos 8 caracteres.';
+    localError.value = 'La contraseña debe tener al menos 8 caracteres.';
     return false;
   }
 
@@ -53,16 +53,15 @@ async function onSubmit(): Promise<void> {
     await router.push({ name: 'dashboard' });
   } catch (error) {
     if (error instanceof HttpError) {
-      serverError.value =
-        error.status === 0
-          ? 'No se pudo conectar con el servidor.'
-          : error.message;
-    } else {
-      {
-        console.error('Login error detalle:', error);
-        const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-        serverError.value = `Error: ${detail}`;
+      if (error.status === 0) {
+        const detail = error.body ? String(error.body) : error.message;
+        serverError.value = `Sin conexión con el servidor. Detalle: ${detail}`;
+      } else {
+        serverError.value = error.message;
       }
+    } else {
+      const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      serverError.value = `Error inesperado: ${detail}`;
     }
   }
 }
@@ -74,12 +73,12 @@ async function onSubmit(): Promise<void> {
       <div class="login-brand">
         <span class="login-brand__mark" aria-hidden="true">S</span>
         <div>
-          <h1 id="login-title" class="login-title">SiePrep GestiÃƒÂ³n</h1>
+          <h1 id="login-title" class="login-title">SiePrep Gestión</h1>
           <p class="login-subtitle">Accede con tu cuenta institucional</p>
         </div>
       </div>
 
-      <p class="build-tag" data-build="v2">Build v2 — Cloudflare Tunnel</p>
+      <p class="build-tag" data-build="v3">Build v3 — Cloudflare Tunnel</p>
 
       <form class="login-form" novalidate @submit.prevent="onSubmit">
         <UiInput
@@ -96,10 +95,10 @@ async function onSubmit(): Promise<void> {
         <UiInput
           v-model="form.password"
           label="Contraseña"
-          type="text"
+          type="password"
           id="password"
           autocomplete="current-password"
-          placeholder="Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢Ã¢â‚¬Â¢"
+          placeholder="••••••••"
           :disabled="auth.loading"
           required
         />
@@ -113,7 +112,7 @@ async function onSubmit(): Promise<void> {
         </UiButton>
       </form>
 
-      <p class="login-foot">Laboratorio técnico Ã¢â‚¬â€ Vue 3 + TypeScript + JWT</p>
+      <p class="login-foot">Laboratorio técnico — Vue 3 + TypeScript + JWT</p>
     </section>
   </main>
 </template>
@@ -169,6 +168,17 @@ async function onSubmit(): Promise<void> {
   font-size: var(--text-sm);
 }
 
+.build-tag {
+  display: inline-block;
+  margin: 0 0 var(--space-3);
+  padding: 0.15rem 0.5rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: #1d4ed8;
+  background: #e0e7ff;
+  border-radius: 999px;
+}
+
 .login-form {
   display: flex;
   flex-direction: column;
@@ -181,14 +191,4 @@ async function onSubmit(): Promise<void> {
   color: var(--color-muted);
   font-size: var(--text-xs);
 }
-  .build-tag {
-    display: inline-block;
-    margin: 0 0 var(--space-3);
-    padding: 0.15rem 0.5rem;
-    font-size: var(--text-xs);
-    font-weight: 600;
-    color: #1d4ed8;
-    background: #e0e7ff;
-    border-radius: 999px;
-  }
 </style>
