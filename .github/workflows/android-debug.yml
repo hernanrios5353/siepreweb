@@ -1,0 +1,46 @@
+name: Android Debug Build
+
+on:
+  push:
+    branches: [ master, main ]
+  pull_request:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build-android-debug:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies (root)
+        run: npm ci
+
+      - name: Build web (Vite) -> cordova/www
+        run: npm run build
+
+      - name: Install Cordova CLI
+        run: npm install -g cordova@13
+
+      - name: Add Android platform
+        working-directory: cordova
+        run: cordova platform add android
+
+      - name: Build Android debug APK
+        working-directory: cordova
+        run: cordova build android --debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sieprep-android-debug
+          path: cordova/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
