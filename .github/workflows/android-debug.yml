@@ -129,6 +129,20 @@ jobs:
             echo "distributionUrl=https\://services.gradle.org/distributions/gradle-8.14.2-bin.zip" > gradle/wrapper/gradle-wrapper.properties
           fi
 
+      - name: Inspect Android network configuration
+        working-directory: cordova/platforms/android
+        run: |
+          echo ">>> Android permissions:"
+          grep -nE "INTERNET|ACCESS_NETWORK_STATE" app/src/main/AndroidManifest.xml || true
+
+          echo ">>> Application configuration:"
+          grep -n "<application" app/src/main/AndroidManifest.xml || true
+
+          echo ">>> Network Security Config:"
+          cat app/src/main/res/xml/network_security_config.xml
+
+          echo ">>> Android manifest:"
+          cat app/src/main/AndroidManifest.xml
       - name: Build Android debug APK
         working-directory: cordova
         run: cordova build android --debug
