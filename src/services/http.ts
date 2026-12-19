@@ -81,9 +81,20 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch (error) {
-    const detail = error instanceof Error
+    const errorMessage = error instanceof Error
       ? `${error.name}: ${error.message}`
       : String(error);
+
+    const runtime = typeof window !== 'undefined'
+      ? {
+          origin: window.location.origin,
+          protocol: window.location.protocol,
+          platform: (window as Window & { cordova?: { platformId?: string } }).cordova?.platformId ?? 'unknown',
+          online: navigator.onLine,
+        }
+      : null;
+
+    const detail = `${errorMessage} | runtime=${JSON.stringify(runtime)}`;
 
     console.error('[HTTP NETWORK ERROR]', {
       url: `${API_URL}${path}`,
