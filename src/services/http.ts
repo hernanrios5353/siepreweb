@@ -2,7 +2,7 @@
 const isCordova = typeof window !== 'undefined' && 'cordova' in window;
 
 const API_URL = isCordova
-  ? 'https://supply-manual-prostores-reservoir.trycloudflare.com'
+  ? 'https://pressed-monitors-petite-employed.trycloudflare.com'
   : (import.meta.env.VITE_API_URL ?? 'http://localhost:3000');
 
 // Error personalizado para representar fallos en peticiones HTTP o de red
